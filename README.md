@@ -2,10 +2,26 @@
 
 Open-source Apache 2.0 Vaadin Flow add-on providing pure Flow drop-in alternatives for common Vaadin Pro component use cases without commercial per-seat licenses or phone-home license checks.
 
-## Live Demo & Extended Developer Bundle
+## Live Demo, Vaadin Directory & Extended Developer Bundle
 
+- **Vaadin Directory**: [https://vaadin.com/directory/component/free-components-kit-for-vaadin-flow](https://vaadin.com/directory/component/free-components-kit-for-vaadin-flow)
 - **Live Demo Application**: [https://vaadin-demo.nilsmahler.de/](https://vaadin-demo.nilsmahler.de/) *(Demo login: `admin` / `admin`)*
-- **Extended Commercial Developer Bundle (€79 one-time via Stripe)**: [https://vaadin-demo.nilsmahler.de/pro-bundle](https://vaadin-demo.nilsmahler.de/pro-bundle) — adds 3 designer CSS token themes (Fintech SaaS, Playful DevTool, Commerce Editorial), the complete Spring Boot + Vaadin 25 starter app (Security, Rate Limiting, Dashboard, Charts, Stepper), Playwright E2E + JUnit test suites, commercial rights for unlimited internal and client projects, and setup documentation as a downloadable ZIP.
+- **Extended Commercial Developer Bundle (€79 one-time)**: [https://vaadin-demo.nilsmahler.de/pro-bundle](https://vaadin-demo.nilsmahler.de/pro-bundle) — adds 3 designer CSS token themes (Fintech SaaS, Playful DevTool, Commerce Editorial), the complete Spring Boot + Vaadin 25 starter app (Security, Rate Limiting, Dashboard, Charts, Stepper, Audit Log), Playwright E2E + JUnit test suites, commercial rights for unlimited internal and client projects, and setup documentation as an instant ZIP download.
+- **Direct Stripe Checkout (€79 one-time, instant ZIP download)**: [https://buy.stripe.com/4gM7sNamf5zz8LI6w957W00](https://buy.stripe.com/4gM7sNamf5zz8LI6w957W00)
+
+## Screenshots
+
+| Dashboard (Designer Theme) | Dashboard (Standard Lumo) |
+| :---: | :---: |
+| ![Dashboard view in Fintech SaaS theme](docs/screenshots/design/dashboard.png) | ![Dashboard view in standard Lumo theme](docs/screenshots/noDesign/dashboard.png) |
+
+| CRUD Pattern | Grid Pro Pattern (Inline Editing & Export) |
+| :---: | :---: |
+| ![CRUD Pattern view with SplitLayout drawer editor](docs/screenshots/design/crud.png) | ![Grid Pro Pattern with inline editing and actions](docs/screenshots/design/grid.png) |
+
+| Chart Pattern (Free SVG/CSS Charts) | Date Range Picker |
+| :---: | :---: |
+| ![Free Chart Pattern gallery](docs/screenshots/design/chart.png) | ![Date Range Picker with quick presets](docs/screenshots/design/date.png) |
 
 ## Included Components (Apache 2.0 Core)
 
