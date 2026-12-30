@@ -7,6 +7,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.select.Select;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -26,6 +27,7 @@ public class FreeDateRangePicker extends CustomField<DateRange> {
     private boolean isUpdatingInternally = false;
     private DateRangePreset customPreset = DefaultDateRangePreset.CUSTOM;
     private String customPresetLabel = "Custom";
+    private List<DateRangePreset> configuredPresets = List.of(DefaultDateRangePreset.values());
 
     public FreeDateRangePicker() {
         this("");
@@ -37,8 +39,8 @@ public class FreeDateRangePicker extends CustomField<DateRange> {
         startDatePicker.setPlaceholder("Start date");
         endDatePicker.setPlaceholder("End date");
 
-        presetSelect.setItems(DefaultDateRangePreset.values());
-        presetSelect.setItemLabelGenerator(DateRangePreset::getLabel);
+        presetSelect.setItems(configuredPresets);
+        presetSelect.setItemLabelGenerator(preset -> preset == customPreset ? customPresetLabel : preset.getLabel());
         presetSelect.setValue(DefaultDateRangePreset.CUSTOM);
         presetSelect.setVisible(false); // Hidden by default, enable via withPresets
 
@@ -60,16 +62,14 @@ public class FreeDateRangePicker extends CustomField<DateRange> {
     private void setupListeners() {
         startDatePicker.addValueChangeListener(e -> {
             if (isUpdatingInternally) return;
-            LocalDate start = e.getValue();
-            endDatePicker.setMin(start);
+            endDatePicker.setMin(e.getValue());
             switchToCustomPreset();
             updateValue();
         });
 
         endDatePicker.addValueChangeListener(e -> {
             if (isUpdatingInternally) return;
-            LocalDate end = e.getValue();
-            startDatePicker.setMax(end);
+            startDatePicker.setMax(e.getValue());
             switchToCustomPreset();
             updateValue();
         });
@@ -79,26 +79,59 @@ public class FreeDateRangePicker extends CustomField<DateRange> {
                 return;
             }
 
-            DateRangePreset preset = e.getValue();
-            DateRange range = preset.getRange();
+            applyRangeToPickers(e.getValue().getRange());
+            updateValue();
+        });
+    }
 
-            isUpdatingInternally = true;
-            try {
-                // Reset min/max to allow setting values
-                startDatePicker.setMax(null);
-                endDatePicker.setMin(null);
+    private void applyRangeToPickers(DateRange range) {
+        isUpdatingInternally = true;
+        try {
+            // Reset min/max before setting values so bounds from a previous range do not reject new ones
+            startDatePicker.setMax(null);
+            endDatePicker.setMin(null);
 
+            if (range != null) {
                 startDatePicker.setValue(range.start());
                 endDatePicker.setValue(range.end());
+                if (range.start() != null) {
+                    endDatePicker.setMin(range.start());
+                }
+                if (range.end() != null) {
+                    startDatePicker.setMax(range.end());
+                }
+            } else {
+                startDatePicker.clear();
+                endDatePicker.clear();
+            }
+        } finally {
+            isUpdatingInternally = false;
+        }
+    }
 
-                // Set min/max after values are set
-                if (range.start() != null) endDatePicker.setMin(range.start());
-                if (range.end() != null) startDatePicker.setMax(range.end());
+    private void updatePresetSelection(DateRange range) {
+        if (!presetSelect.isVisible()) {
+            return;
+        }
+
+        DateRangePreset matched = customPreset;
+        if (range != null) {
+            for (DateRangePreset preset : configuredPresets) {
+                if (preset != customPreset && Objects.equals(preset.getRange(), range)) {
+                    matched = preset;
+                    break;
+                }
+            }
+        }
+
+        if (presetSelect.getValue() != matched) {
+            isUpdatingInternally = true;
+            try {
+                presetSelect.setValue(matched);
             } finally {
                 isUpdatingInternally = false;
             }
-            updateValue();
-        });
+        }
     }
 
     private void switchToCustomPreset() {
@@ -123,30 +156,26 @@ public class FreeDateRangePicker extends CustomField<DateRange> {
 
     @Override
     protected DateRange generateModelValue() {
-        return new DateRange(startDatePicker.getValue(), endDatePicker.getValue());
+        LocalDate start = startDatePicker.getValue();
+        LocalDate end = endDatePicker.getValue();
+        if (start == null && end == null) {
+            return null;
+        }
+        return new DateRange(start, end);
     }
 
     @Override
     protected void setPresentationValue(DateRange newPresentationValue) {
-        isUpdatingInternally = true;
-        try {
-            startDatePicker.setMax(null);
-            endDatePicker.setMin(null);
+        applyRangeToPickers(newPresentationValue);
+        updatePresetSelection(newPresentationValue);
+    }
 
-            if (newPresentationValue != null) {
-                startDatePicker.setValue(newPresentationValue.start());
-                endDatePicker.setValue(newPresentationValue.end());
-                if (newPresentationValue.start() != null) endDatePicker.setMin(newPresentationValue.start());
-                if (newPresentationValue.end() != null) startDatePicker.setMax(newPresentationValue.end());
-            } else {
-                startDatePicker.clear();
-                endDatePicker.clear();
-            }
-
-            switchToCustomPreset();
-        } finally {
-            isUpdatingInternally = false;
-        }
+    @Override
+    public void setReadOnly(boolean readOnly) {
+        super.setReadOnly(readOnly);
+        startDatePicker.setReadOnly(readOnly);
+        endDatePicker.setReadOnly(readOnly);
+        presetSelect.setReadOnly(readOnly);
     }
 
     // --- Fluent API ---
@@ -157,6 +186,7 @@ public class FreeDateRangePicker extends CustomField<DateRange> {
      * @return this for chaining
      */
     public FreeDateRangePicker withPresets(DateRangePreset... presets) {
+        Objects.requireNonNull(presets, "presets must not be null");
         return withPresets(Arrays.asList(presets));
     }
 
@@ -166,39 +196,51 @@ public class FreeDateRangePicker extends CustomField<DateRange> {
      * @return this for chaining
      */
     public FreeDateRangePicker withPresets(Collection<DateRangePreset> presets) {
-        presetSelect.setItems(presets);
-        // Ensure CUSTOM is available if not in list
-        boolean hasCustom = presets.stream().anyMatch(p -> p.getLabel().equals(customPresetLabel));
-        if (!hasCustom) {
-            customPreset = new DateRangePreset() {
-                @Override
-                public String getLabel() { return customPresetLabel; }
-                @Override
-                public DateRange getRange() { return new DateRange(null, null); }
-            };
-            List<DateRangePreset> updatedList = new java.util.ArrayList<>(presets);
-            updatedList.add(customPreset);
-            presetSelect.setItems(updatedList);
-        } else {
-             customPreset = presets.stream().filter(p -> p.getLabel().equals(customPresetLabel)).findFirst().orElse(DefaultDateRangePreset.CUSTOM);
+        Objects.requireNonNull(presets, "presets must not be null");
+        List<DateRangePreset> updatedList = new ArrayList<>(presets.size() + 1);
+        for (DateRangePreset preset : presets) {
+            Objects.requireNonNull(preset, "presets must not contain null elements");
+            updatedList.add(preset);
         }
 
+        customPreset = updatedList.stream()
+                .filter(p -> customPresetLabel.equals(p.getLabel()))
+                .findFirst()
+                .orElseGet(() -> {
+                    DateRangePreset fallbackCustom = new DateRangePreset() {
+                        @Override
+                        public String getLabel() {
+                            return customPresetLabel;
+                        }
+
+                        @Override
+                        public DateRange getRange() {
+                            return new DateRange(null, null);
+                        }
+                    };
+                    updatedList.add(fallbackCustom);
+                    return fallbackCustom;
+                });
+
+        configuredPresets = List.copyOf(updatedList);
+        presetSelect.setItems(configuredPresets);
         presetSelect.setVisible(true);
-        presetSelect.setValue(customPreset);
+        updatePresetSelection(getValue());
         return this;
     }
 
-    /**
-     * Disables the presets select.
-     * @return this for chaining
-     */
     /**
      * Sets the label for the "Custom" preset (i18n).
      * @param label The translated label.
      * @return this for chaining
      */
     public FreeDateRangePicker setCustomPresetLabel(String label) {
+        Objects.requireNonNull(label, "label must not be null");
+        if (label.isBlank()) {
+            throw new IllegalArgumentException("label must not be blank");
+        }
         this.customPresetLabel = label;
+        presetSelect.getDataProvider().refreshAll();
         return this;
     }
 

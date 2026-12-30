@@ -3,10 +3,13 @@ package com.vaadinfreecomponentskit.kit.grid;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEvent;
 import com.vaadin.flow.component.ComponentEventListener;
+import com.vaadin.flow.component.Focusable;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.editor.Editor;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -14,12 +17,15 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
+import com.vaadin.flow.data.binder.BindingValidationStatus;
 import com.vaadin.flow.data.provider.ListDataProvider;
+import com.vaadin.flow.data.provider.Query;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.shared.Registration;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -38,6 +44,10 @@ public class FreeGridPro<T> extends VerticalLayout {
     private final ListDataProvider<T> dataProvider;
     private final TextField filterField = new TextField();
     private final Span validationMessage = new Span();
+    private final Div emptyState = new Div();
+    private final Span emptyTitle = new Span();
+    private final Paragraph emptyMessage = new Paragraph();
+    private final Button clearFilterButton;
     private final Grid.Column<T> actionsColumn;
     private Function<T, T> cloneFunction = item -> item;
 
@@ -71,9 +81,23 @@ public class FreeGridPro<T> extends VerticalLayout {
         configureEditorActions();
 
         validationMessage.addClassName("free-grid-validation-error");
+        validationMessage.getElement().setAttribute("role", "alert");
         validationMessage.setVisible(false);
 
-        add(filterField, validationMessage, grid);
+        clearFilterButton = new Button("Clear filter", event -> {
+            filterField.clear();
+            filterField.focus();
+        });
+        clearFilterButton.addClassName("empty-state-action");
+
+        emptyState.addClassName("free-grid-empty-state");
+        emptyState.getElement().setAttribute("role", "status");
+        emptyTitle.addClassName("empty-title");
+        emptyMessage.addClassName("empty-message");
+        emptyState.add(emptyTitle, emptyMessage, clearFilterButton);
+
+        add(filterField, validationMessage, grid, emptyState);
+        updateEmptyState();
     }
 
     public void setCloneFunction(Function<T, T> cloneFunction) {
@@ -99,6 +123,7 @@ public class FreeGridPro<T> extends VerticalLayout {
             dataProvider.getItems().addAll(items);
         }
         dataProvider.refreshAll();
+        updateEmptyState();
     }
 
     public void closeEditor() {
@@ -143,6 +168,7 @@ public class FreeGridPro<T> extends VerticalLayout {
     // --- Private Setup ---
 
     private void configureFilter() {
+        filterField.setAriaLabel("Filter rows");
         filterField.setPlaceholder("Filter rows...");
         filterField.setClearButtonVisible(true);
         filterField.setWidthFull();
@@ -157,19 +183,38 @@ public class FreeGridPro<T> extends VerticalLayout {
 
     private void applyFilter() {
         closeEditor();
-        String q = filterField.getValue() == null ? "" : filterField.getValue().trim().toLowerCase();
+        String q = filterField.getValue() == null ? "" : filterField.getValue().trim().toLowerCase(Locale.ROOT);
         if (q.isBlank()) {
             dataProvider.setFilter(null);
+            updateEmptyState();
             return;
         }
 
         dataProvider.setFilter(item -> {
             if (searchableTextExtractor != null) {
                 String text = searchableTextExtractor.apply(item);
-                return text != null && text.toLowerCase().contains(q);
+                return text != null && text.toLowerCase(Locale.ROOT).contains(q);
             }
-            return item.toString().toLowerCase().contains(q);
+            return item.toString().toLowerCase(Locale.ROOT).contains(q);
         });
+        updateEmptyState();
+    }
+
+    private void updateEmptyState() {
+        boolean hasItems = dataProvider.size(new Query<>()) > 0;
+        grid.setVisible(hasItems);
+        emptyState.setVisible(!hasItems);
+        if (!hasItems) {
+            boolean hasFilter = filterField.getValue() != null && !filterField.getValue().trim().isEmpty();
+            if (dataProvider.getItems().isEmpty()) {
+                emptyTitle.setText("No rows available");
+                emptyMessage.setText("There are no items to display.");
+            } else {
+                emptyTitle.setText("No matching rows");
+                emptyMessage.setText("No rows match the current filter.");
+            }
+            clearFilterButton.setVisible(hasFilter);
+        }
     }
 
     private void configureEditor() {
@@ -178,6 +223,7 @@ public class FreeGridPro<T> extends VerticalLayout {
         editor.setBuffered(true);
 
         editor.addSaveListener(event -> {
+            validationMessage.setText("");
             validationMessage.setVisible(false);
             T cloned = cloneFunction.apply(event.getItem());
             fireEvent(new ItemSavedEvent<>(this, true, cloned));
@@ -194,6 +240,7 @@ public class FreeGridPro<T> extends VerticalLayout {
             if (!grid.getEditor().save()) {
                 validationMessage.setText("Please correct the form errors.");
                 validationMessage.setVisible(true);
+                focusFirstInvalidField();
             }
         });
         saveBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SUCCESS, ButtonVariant.LUMO_SMALL);
@@ -213,10 +260,28 @@ public class FreeGridPro<T> extends VerticalLayout {
         Button editBtn = new Button(VaadinIcon.EDIT.create(), event -> {
             closeEditor();
             grid.getEditor().editItem(item);
+            focusFirstEditorField();
         });
         editBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
         editBtn.setAriaLabel("Edit");
         return editBtn;
+    }
+
+    private void focusFirstEditorField() {
+        binder.getFields()
+                .filter(Focusable.class::isInstance)
+                .map(Focusable.class::cast)
+                .findFirst()
+                .ifPresent(Focusable::focus);
+    }
+
+    private void focusFirstInvalidField() {
+        binder.validate().getFieldValidationErrors().stream()
+                .map(BindingValidationStatus::getField)
+                .filter(Focusable.class::isInstance)
+                .map(Focusable.class::cast)
+                .findFirst()
+                .ifPresent(Focusable::focus);
     }
 
     // --- Events ---

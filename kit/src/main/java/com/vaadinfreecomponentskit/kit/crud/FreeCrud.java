@@ -247,7 +247,8 @@ public class FreeCrud<T> extends VerticalLayout {
         if (binder.writeBeanIfValid(currentItem)) {
             T savedCopy = cloneFunction.apply(currentItem);
             fireEvent(new SaveEvent<>(this, true, savedCopy));
-            closeEditor();
+            // Editor stays open to avoid stale state on repository failure
+            // Error notification will be shown if save fails
         } else {
             Notification notification = Notification.show("Please fix form errors before saving.", 3000, Notification.Position.BOTTOM_END);
             notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
@@ -262,7 +263,8 @@ public class FreeCrud<T> extends VerticalLayout {
                 "Delete",
                 event -> {
                     fireEvent(new DeleteEvent<>(this, true, currentItem));
-                    closeEditor();
+                    // Editor stays open to avoid stale state on repository failure
+                    // Error notification will be shown if delete fails
                 }
         );
         dialog.setConfirmButtonTheme(ButtonVariant.LUMO_ERROR);

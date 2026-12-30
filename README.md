@@ -13,7 +13,9 @@ Open-source Apache 2.0 Vaadin Flow add-on providing pure Flow drop-in alternativ
 - **`FreeGridPro<T>`**: Buffered row inline editing with typed column helpers (`addTextEditColumn`, `addSelectEditColumn`), validation feedback, and live search filtering.
 - **`FreeDateRangePicker`**: Dual-date range picker with quick presets (Last 7 Days, Month-to-date, Quarter, Year-to-date).
 - **`FreeConfirmDialog`**: Accessible confirmation dialog with Confirm, Reject, and Cancel events.
-- **`FreeGridExporter`**: Streaming CSV and Excel export directly from standard Vaadin Grid data providers.
+- **`FreeGridExporter`**: Streaming CSV and Excel (XLSX) export with formula injection escaping directly from standard Vaadin Grid data providers.
+- **`FreeUpload`**: Upload helper component with progress display and MIME type validation.
+- **`FreeNotificationCenter`**: Bounded notification center component with automatic eviction of oldest entries.
 
 ## Compatibility
 
