@@ -1,0 +1,5 @@
+target/
+kit/target/
+.idea/
+*.iml
+.DS_Store

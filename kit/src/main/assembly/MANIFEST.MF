@@ -1,0 +1,7 @@
+Manifest-Version: 1.0
+Vaadin-Package-Version: 1
+Vaadin-Addon: ${project.build.finalName}.${project.packaging}
+Implementation-Vendor: SirLocke
+Implementation-Title: Free Components Kit for Vaadin Flow
+Implementation-Version: ${project.version}
+Vaadin-License-Title: Apache-2.0
